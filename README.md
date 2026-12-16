@@ -1,8 +1,8 @@
-# Awesome Minecraft Status (Fabric)
+# Awesome Minecraft Status (NeoForge)
 
-Серверный Fabric-мод для **Minecraft 1.20.1**. Поднимает HTTP API на порту **1313** и отдаёт текущий онлайн и суммарное время игры по UUID игрока.
+Серверный NeoForge-мод для **Minecraft 1.21.1**. Поднимает HTTP API на порту **1313** и отдаёт текущий онлайн и суммарное время игры по UUID игрока.
 
-Мод **не ставится на клиент** (`environment: server`). Клиентам Fabric Loader / Fabric API для этого мода не нужны.
+Мод устанавливается только на dedicated server. Клиентам мод не нужен.
 
 ---
 
@@ -10,21 +10,18 @@
 
 | Компонент | Версия |
 |-----------|--------|
-| Minecraft | 1.20.1 |
-| Fabric Loader | ≥ 0.19.3 |
-| Fabric API | 0.92.x+1.20.1 (рекомендуется `0.92.11+1.20.1`) |
-| Java (сервер) | 17+ |
-| Java (сборка / Gradle) | 21+ (Loom 1.17; байткод мода остаётся 17) |
+| Minecraft | 1.21.1 |
+| NeoForge | 21.1.x |
+| Java | 21+ |
 
 ---
 
 ## Установка
 
-1. Установите [Fabric Loader](https://fabricmc.net/use/installer/) для 1.20.1 на dedicated server.
-2. Положите [Fabric API](https://modrinth.com/mod/fabric-api) в папку `mods/`.
-3. Соберите мод (см. ниже) или возьмите готовый JAR из `build/libs/`.
-4. Скопируйте `awesome-minecraft-status-1.2.0.jar` в `mods/`.
-5. Запустите сервер. В логе должно появиться:
+1. Установите [NeoForge 21.1.x](https://neoforged.net/) для Minecraft 1.21.1 на dedicated server.
+2. Соберите мод (см. ниже) или возьмите готовый JAR из `build/libs/`.
+3. Скопируйте `awesome_minecraft_status-1.2.0.jar` в `mods/`.
+4. Запустите сервер. В логе должно появиться:
 
 ```text
 Status HTTP API listening on port 1313
@@ -37,43 +34,26 @@ Status HTTP API listening on port 1313
 ## Сборка
 
 ```bash
-export JAVA_HOME=/usr/lib/jvm/java-25-openjdk   # нужен JVM 21+
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
 ./gradlew build
 ```
 
 Готовый артефакт:
 
 ```text
-build/libs/awesome-minecraft-status-1.2.0.jar
+build/libs/awesome_minecraft_status-1.2.0.jar
 ```
 
 (файл `*-sources.jar` — исходники, на сервер не кладётся)
 
-### Тесты и покрытие
+### Проверка сборки
 
-Unit-тесты: JUnit 5 + Mockito. Порог покрытия JaCoCo — **не ниже 60%** (проверка в `check` / `build`).
-
-```bash
-export JAVA_HOME=/usr/lib/jvm/java-25-openjdk
-./gradlew test jacocoTestReport jacocoTestCoverageVerification
-```
-
-HTML-отчёт: `build/reports/jacoco/test/html/index.html`.
-
-### CI / релиз
-
-При пуше в **`main`** GitHub Actions (`.github/workflows/release.yml`):
-
-1. Читает `mod_version` из `gradle.properties`.
-2. Если Release `v<mod_version>` уже есть — ничего не публикует.
-3. Если нет — собирает мод и создаёт GitHub Release с JAR.
-
-Чтобы выпустить обновление: увеличь `mod_version` и запушь в `main`.
+Production-код проверяется компиляцией NeoForge userdev через `./gradlew build`.
 
 ### Проверка обновлений
 
 При старте сервера мод запрашивает latest release репозитория
-[`XXanderWP/AwesomeMinecraftStatusFabric`](https://github.com/XXanderWP/AwesomeMinecraftStatusFabric/releases).
+[`Alo3-gh/AwesomeMinecraftStatus`](https://github.com/Alo3-gh/AwesomeMinecraftStatus/releases).
 Если на GitHub есть версия новее установленной, игрокам **со статусом оператора** один раз
 за сессию (до рестарта) показывается сообщение в чате со ссылкой на релиз.
 
@@ -85,8 +65,6 @@ HTML-отчёт: `build/reports/jacoco/test/html/index.html`.
 ## HTTP API
 
 Базовый URL: `http://<host>:1313`
-
-Для агентов, которые **только вызывают** API (боты, панели, скрипты): см. отдельный контракт [`skills/API.md`](skills/API.md).
 
 Все ответы — JSON (`Content-Type: application/json; charset=utf-8`).  
 Заголовок `Access-Control-Allow-Origin: *` включён для удобства веб-интеграций.
@@ -103,7 +81,7 @@ curl -s http://127.0.0.1:1313/
 {
   "mod": "awesome_minecraft_status",
   "version": "1.2.0",
-  "docs": "See README.md / skills/API.md",
+  "docs": "See README.md",
   "endpoints": {
     "health": "GET /health",
     "online": "GET /online",
@@ -236,7 +214,7 @@ curl -s 'http://127.0.0.1:1313/playtime?uid=069a79f4-44e9-4726-a5be-fca90e38aaf5
 ## Архитектура
 
 ```text
-AwesomeMinecraftStatusMod          DedicatedServerModInitializer
+AwesomeMinecraftStatusMod          NeoForge @Mod entrypoint
         │
         ├─ ServerAccessor          доступ к MinecraftServer с HTTP-потоков
         ├─ SessionTracker          join/leave → длительность сессии
@@ -248,7 +226,7 @@ AwesomeMinecraftStatusMod          DedicatedServerModInitializer
                 └─ GET /playtime?uid=   (totals + session)
 ```
 
-Обращения к игровому состоянию выполняются через `MinecraftServer.submit(...)` (главный поток сервера), чтобы не ломать thread-safety Minecraft.
+Обращения к игровому состоянию выполняются через главный поток сервера, чтобы не нарушать thread-safety Minecraft.
 
 Порт зафиксирован константой `AwesomeMinecraftStatusMod.HTTP_PORT = 1313`.
 
@@ -273,20 +251,16 @@ src/main/java/com/awesomestatus/
     SessionTracker.java
     PlaytimeService.java
     DurationFormat.java
-skills/
-  AGENT.md      # карта функций для AI-агента
-  API.md        # контракт HTTP для интеграторов
-  tech.md       # стек и конвенции проекта
 ```
 
 Запуск dev-сервера:
 
 ```bash
-export JAVA_HOME=/usr/lib/jvm/java-25-openjdk
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
 ./gradlew runServer
 ```
 
-Документация для агентов: см. [`skills/AGENT.md`](skills/AGENT.md) (код мода), [`skills/API.md`](skills/API.md) (контракт HTTP для интеграторов) и [`skills/tech.md`](skills/tech.md).
+Для запуска dedicated server в dev-среде используй `./gradlew runServer`.
 
 ---
 
