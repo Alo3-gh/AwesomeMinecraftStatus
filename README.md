@@ -20,7 +20,7 @@
 
 1. Установите [NeoForge 21.1.x](https://neoforged.net/) для Minecraft 1.21.1 на dedicated server.
 2. Соберите мод (см. ниже) или возьмите готовый JAR из `build/libs/`.
-3. Скопируйте `awesome_minecraft_status-1.2.0.jar` в `mods/`.
+3. Скопируйте `awesome_minecraft_status-1.2.1.jar` в `mods/`.
 4. Запустите сервер. В логе должно появиться:
 
 ```text
@@ -41,7 +41,7 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
 Готовый артефакт:
 
 ```text
-build/libs/awesome_minecraft_status-1.2.0.jar
+build/libs/awesome_minecraft_status-1.2.1.jar
 ```
 
 (файл `*-sources.jar` — исходники, на сервер не кладётся)
